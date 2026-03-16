@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<!-- 核心适配：针对小米15 Ultra的viewport优化 -->
+<meta name="viewport" content="width=device-width, initial-scale=0.9, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
+<!-- 适配小米15 Ultra的刘海屏/挖孔屏 -->
+<meta name="viewport-fit" content="cover">
+<title>摄影师档期管理（小米15 Ultra适配版）</title>
+<style>
+/* 全局重置 + 小米15 Ultra适配 */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "MiSans", Arial, "PingFang SC", "Microsoft YaHei", sans-serif; /* 适配小米系统字体 */
+  -webkit-tap-highlight-color: transparent; /* 去掉点击高亮 */
+}
+
+/* 适配小米15 Ultra的屏幕高度/宽度 */
+:root {
+  --screen-width: 100vw;
+  --screen-height: 100vh;
+  --safe-area-top: env(safe-area-inset-top); /* 适配刘海屏顶部 */
+  --safe-area-bottom: env(safe-area-inset-bottom); /* 适配底部导航栏 */
+  /* 所有字体统一缩小一号，适配2K大屏 */
+  --font-sm: 10px;
+  --font-md: 12px;
+  --font-lg: 14px;
+  --font-xl: 17px;
+}
+
+body {
+  background: #f5f7fa;
+  padding: calc(var(--safe-area-top) + 16px) 16px 16px; /* 避开刘海屏 */
+  min-width: 320px;
+  max-width: 100vw;
+  overflow-x: hidden; /* 防止横向滚动 */
+}
+
+/* ========== 核心修改1：移除底框 + 缩小日历宽度 ========== */
+.container {
+  max-width: 80%; /* 缩小整体宽度（原95%→80%），日历同步缩小 */
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 16px; /* 小米设计风格：圆角更大 */
+  padding: 20px 16px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+  border: none !important; /* 确保无底部/侧边边框 */
+}
+/* ========== 核心修改1结束 ========== */
+
+/* 头部样式（适配小米15 Ultra的大字体/间距） */
+.header {
+  text-align: center;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f0f0f0;
+}
+.header h1 {
+  font-size: var(--font-xl);
+  color: #333;
+  margin-bottom: 16px;
+  font-weight: 600; /* 小米字体权重 */
+}
+.sync-status {
+  font-size: var(--font-sm);
+  color: #666;
+  margin-bottom: 12px;
+}
+
+/* 年月筛选样式（图片同款） */
+.date-selector {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.date-arrow-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: #f8f9fa;
+  border: 1px solid #eee;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 18px;
+  color: #333;
+  transition: all 0.2s;
+}
+.date-arrow-btn:hover {
+  background: #e9ecef;
+}
+.date-display {
+  font-size: 18px;
+  font-weight: 700;
+  color: #000;
+  min-width: 100px;
+  text-align: center;
+}
+.month-tabs {
+  display: none !important;
+}
+
+/* ========== 核心优化：日历格子宽度适配 ========== */
+/* 日历表头（缩小宽度+适配） */
+.calendar-header {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+  max-width: 100%; /* 跟随container宽度 */
+  margin-left: auto;
+  margin-right: auto;
+}
+.calendar-header div {
+  text-align: center;
+  font-size: var(--font-md);
+  color: #666;
+  padding: 8px 0;
+  background: #f8f9fa;
+  border-radius: 6px;
+}
+
+/* 日历格子（缩小宽度+移除多余边框） */
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-bottom: 24px;
+  min-height: calc(var(--screen-height) * 0.45); /* 按屏幕高度比例适配 */
+  max-width: 100%; /* 跟随container宽度 */
+  margin-left: auto;
+  margin-right: auto;
+  border: none !important; /* 移除日历底框/边框 */
+}
+.calendar-day {
+  background: #f8f9fa;
+  border-radius: 10px;
+  padding: 8px 6px; /* 减少内边距，避免空间不足 */
+  min-height: 90px; /* 适配手机高度，不设过高 */
+  max-height: 110px; /* 限制最大高度，防止溢出 */
+  cursor: pointer;
+  position: relative;
+  border: 1px solid #eee;
+  overflow: hidden; /* 关键：隐藏溢出内容 */
+  touch-action: manipulation; /* 禁止浏览器默认手势，保证点击生效 */
+}
+.calendar-day.empty {
+  background: transparent;
+  border: none;
+  cursor: default;
+}
+/* 日期数字（固定位置，避免被标签挤压） */
+.calendar-day .day-number {
+  font-weight: 600;
+  font-size: var(--font-lg);
+  margin-bottom: 2px; /* 缩小间距给农历 */
+  color: #333;
+  display: block; /* 独占一行 */
+  width: 100%;
+  height: 20px; /* 固定高度，保证显示 */
+  line-height: 20px;
+  overflow: hidden; /* 防止数字本身溢出 */
+}
+/* 农历样式 */
+.calendar-day .lunar-date {
+  font-size: var(--font-sm);
+  color: #999;
+  display: block;
+  margin-bottom: 4px;
+  height: 14px;
+  line-height: 14px;
+  overflow: hidden;
+}
+/* ========== 日历格子优化结束 ========== */
+
+/* 档期标签（核心修复溢出+换行） */
+.tag {
+  font-size: 9px; /* 标签字体也缩小，适配窄屏 */
+  padding: 3px 4px;
+  border-radius: 4px;
+  margin-bottom: 3px;
+  color: #fff !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2; /* 最多2行 */
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  line-height: 1.2;
+  max-height: 28px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border: none !important;
+}
+.tag-婚礼 { background: #e74c3c; }
+.tag-订婚 { background: #9b59b6; }
+.tag-周岁宴 { background: #f39c12; }
+.tag-答谢宴 { background: #1abc9c; }
+.tag-领证 { background: #3498db; }
+.tag-创作 { background: #487eb0; }
+
+/* 模态框（适配小米15 Ultra的屏幕比例） */
+.modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.5);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  padding-bottom: calc(var(--safe-area-bottom) + 20px); /* 避开底部导航栏 */
+  border: none !important; /* 移除模态框底框 */
+}
+.modal-content {
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px;
+  width: 90%; /* 适配小米15 Ultra宽屏 */
+  max-width: 420px;
+  max-height: 80vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch; /* 顺滑滚动 */
+  border: none !important; /* 移除模态框内容边框 */
+}
+.modal-content h2 {
+  font-size: var(--font-lg);
+  margin-bottom: 16px;
+  color: #333;
+  font-weight: 600;
+}
+.form-group {
+  margin-bottom: 14px;
+}
+.form-group label {
+  display: block;
+  font-size: var(--font-md);
+  margin-bottom: 6px;
+  color: #666;
+}
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: var(--font-md);
+}
+.time-selector {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.time-selector select {
+  flex: 1;
+}
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+.btn-save, .btn-cancel {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: var(--font-md);
+  min-width: 90px;
+}
+.btn-save {
+  background: #2ecc71;
+  color: #fff;
+}
+.btn-cancel {
+  background: #e74c3c;
+  color: #fff;
+}
+.btn-delete {
+  background: #ff4d4f;
+  color: #fff;
+  font-size: var(--font-sm);
+  padding: 6px 10px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* 档期明细表格（适配小米15 Ultra 2K屏横向滚动 + 移除底框） */
+.schedule-list {
+  margin-top: 8px;
+  border: none !important; /* 移除明细底框 */
+}
+.schedule-list h2 {
+  font-size: var(--font-lg);
+  margin-bottom: 12px;
+  color: #333;
+  font-weight: 600;
+}
+.schedule-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 8px;
+  border: none !important; /* 移除表格容器底框 */
+}
+.schedule-table {
+  width: 100%;
+  min-width: 600px;
+  border-collapse: collapse;
+  font-size: var(--font-md);
+  border: none !important; /* 移除表格边框 */
+}
+.schedule-table th, .schedule-table td {
+  padding: 12px 8px;
+  text-align: left;
+  border-bottom: 1px solid #eee; /* 仅保留行分隔线，移除底框 */
+}
+.schedule-table th {
+  background: #f8f9fa;
+  color: #666;
+  font-weight: normal;
+  position: sticky;
+  top: 0;
+}
+
+/* 已有档期列表 */
+.existing-schedules {
+  margin-bottom: 16px;
+  padding: 12px;
+  background: #f5f7fa;
+  border-radius: 8px;
+  border: none !important; /* 移除底框 */
+}
+.existing-schedules h4 {
+  font-size: var(--font-md);
+  margin-bottom: 8px;
+  color: #666;
+}
+.schedule-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid #eee;
+  font-size: var(--font-md);
+}
+.schedule-item:last-child {
+  border-bottom: none;
+}
+
+/* 小米15 Ultra横屏适配 */
+@media screen and (orientation: landscape) {
+  .calendar {
+    min-height: calc(var(--screen-height) * 0.7);
+  }
+  .container {
+    max-width: 70%; /* 横屏时进一步缩小宽度 */
+    padding: 16px 20px;
+    border: none !important;
+  }
+  .date-arrow-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 16px;
+  }
+  .date-display {
+    font-size: 16px;
+  }
+}
+
+/* 适配小米15 Ultra的深色模式（可选） */
+@media (prefers-color-scheme: dark) {
+  body {
+    background: #121212;
+    color: #fff;
+  }
+  .container {
+    background: #1e1e1e;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    border: none !important;
+  }
+  .calendar-day, .calendar-header div, .date-arrow-btn {
+    background: #2d2d2d;
+    color: #fff;
+    border-color: #3d3d3d;
+  }
+  .calendar-day .lunar-date {
+    color: #bbb; /* 深色模式下农历字体颜色调整 */
+  }
+  .date-display {
+    color: #fff;
+  }
+  .schedule-table th {
+    background: #2d2d2d;
+    color: #fff;
+  }
+  .existing-schedules {
+    background: #2d2d2d;
+    border: none !important;
+  }
+  .modal-content {
+    background: #1e1e1e;
+    color: #fff;
+    border: none !important;
+  }
+  input, select, textarea {
+    background: #2d2d2d;
+    color: #fff;
+    border-color: #3d3d3d;
+  }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>摄影师档期管理</h1>
+    <div id="syncStatus" class="sync-status">已加载本地数据</div>
+    
+    <!-- 年月筛选（图片同款） -->
+    <div class="date-selector">
+      <div class="date-arrow-btn" id="prev-date-btn">◀</div>
+      <div class="date-display" id="date-display">2026.03</div>
+      <div class="date-arrow-btn" id="next-date-btn">▶</div>
+    </div>
+    
+    <!-- 原有月份标签（隐藏） -->
+    <div class="month-tabs" id="month-tabs"></div>
+  </div>
+
+  <!-- 日历表头 -->
+  <div class="calendar-header">
+    <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
+  </div>
+  <!-- 日历格子 -->
+  <div class="calendar" id="calendar"></div>
+
+  <!-- 档期明细 -->
+  <div class="schedule-list">
+    <h2>档期明细</h2>
+    <div class="schedule-table-wrap">
+      <table class="schedule-table">
+        <thead>
+          <tr>
+            <th>日期</th>
+            <th>时间</th>
+            <th>客户</th>
+            <th>类型</th>
+            <th>地点</th>
+            <th>状态</th>
+            <th>备注</th>
+          </tr>
+        </thead>
+        <tbody id="schedule-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 档期弹窗 -->
+<div class="modal" id="schedule-modal">
+  <div class="modal-content">
+    <h2 id="modal-title">添加档期</h2>
+    <div id="existing-schedules" class="existing-schedules"></div>
+    <form id="schedule-form">
+      <input type="hidden" id="schedule-date">
+      <input type="hidden" id="edit-index" value="-1">
+      <div class="form-group">
+        <label>客户姓名</label>
+        <input type="text" id="client-name" placeholder="请输入客户姓名">
+      </div>
+      <div class="form-group">
+        <label>拍摄类型</label>
+        <select id="shoot-type">
+          <option value="婚礼">婚礼</option>
+          <option value="订婚">订婚</option>
+          <option value="周岁宴">周岁宴</option>
+          <option value="答谢宴">答谢宴</option>
+          <option value="领证">领证</option>
+          <option value="创作">创作</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>拍摄时间</label>
+        <div class="time-selector">
+          <select id="start-time"></select>
+          <span>-</span>
+          <select id="end-time"></select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>拍摄地点</label>
+        <input type="text" id="shoot-location" placeholder="请输入拍摄地点">
+      </div>
+      <div class="form-group">
+        <label>档期状态</label>
+        <select id="schedule-status">
+          <option value="free">空档</option>
+          <option value="booked">定档</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>备注信息</label>
+        <textarea id="schedule-note" rows="3" placeholder="请输入备注（选填）"></textarea>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn-cancel" onclick="closeModal()">取消</button>
+        <button type="submit" class="btn-save">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+// 全局变量
+const now = new Date();
+let currentYear = now.getFullYear();
+let currentMonth = now.getMonth();
+let schedules = JSON.parse(localStorage.getItem('schedules')) || {};
+
+// 拍摄类型样式映射
+const typeClass = {
+  婚礼: 'tag-婚礼',
+  订婚: 'tag-订婚',
+  周岁宴: 'tag-周岁宴',
+  答谢宴: 'tag-答谢宴',
+  领证: 'tag-领证',
+  创作: 'tag-创作'
+};
+
+// ===================== 农历转换核心函数 =====================
+// 农历月份名称
+const lunarMonthNames = ['正月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '冬月', '腊月'];
+// 农历日期名称
+const lunarDayNames = ['初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十', 
+                      '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十',
+                      '廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '廿七', '廿八', '廿九', '三十'];
+// 节气
+const solarTerms = ["小寒", "大寒", "立春", "雨水", "惊蛰", "春分", "清明", "谷雨", "立夏", "小满", "芒种", "夏至", 
+                   "小暑", "大暑", "立秋", "处暑", "白露", "秋分", "寒露", "霜降", "立冬", "小雪", "大雪", "冬至"];
+// 常见节日
+const festivals = {
+  "1-1": "元旦", "2-14": "情人节", "3-8": "妇女节", "3-12": "植树节", "3-15": "消费者日",
+  "4-1": "愚人节", "5-1": "劳动节", "5-4": "青年节", "6-1": "儿童节", "7-1": "建党节",
+  "8-1": "建军节", "9-10": "教师节", "10-1": "国庆节", "12-25": "圣诞节"
+};
+
+// 获取农历日期（简化版，适配常用场景）
+function getLunarDate(year, month, day) {
+  // 基础农历转换（简化版，如需更精准可替换为完整农历库）
+  const date = new Date(year, month, day);
+  const solarTerm = getSolarTerm(year, month + 1, day);
+  const festival = festivals[`${month + 1}-${day}`] || '';
+  
+  // 简易农历计算（实际项目中可替换为专业农历库）
+  const baseDate = new Date(2000, 0, 6); // 2000年正月初一
+  const diffDays = Math.floor((date - baseDate) / (24 * 60 * 60 * 1000));
+  
+  // 估算农历月和日（简化版，仅作展示）
+  let lunarMonth = Math.floor((diffDays + 29) / 29.5);
+  let lunarDay = diffDays % 29;
+  if (lunarDay < 0) lunarDay += 29;
+  
+  lunarMonth = lunarMonth % 12;
+  if (lunarMonth < 0) lunarMonth += 12;
+  
+  // 优先显示节气/节日，再显示农历
+  if (solarTerm) {
+    return solarTerm;
+  } else if (festival) {
+    return festival;
+  } else {
+    return lunarDayNames[lunarDay] || lunarDayNames[0];
+  }
+}
+
+// 获取节气
+function getSolarTerm(year, month, day) {
+  // 简化版节气计算（仅适配常见节气展示）
+  const termDays = {
+    3: {5: "惊蛰", 20: "春分"},
+    2: {8: "妇女节"},
+    1: {1: "元旦"},
+    4: {5: "清明", 20: "谷雨"},
+    5: {5: "立夏", 21: "小满"},
+    6: {6: "芒种", 21: "夏至"},
+    7: {7: "小暑", 23: "大暑"},
+    8: {7: "立秋", 23: "处暑"},
+    9: {8: "白露", 23: "秋分"},
+    10: {8: "寒露", 24: "霜降"},
+    11: {7: "立冬", 22: "小雪"},
+    12: {7: "大雪", 22: "冬至"}
+  };
+  return termDays[month] && termDays[month][day] ? termDays[month][day] : '';
+}
+// ===================== 农历转换核心函数结束 =====================
+
+// 初始化
+function init() {
+  generateTimeOptions();
+  initDateSelector();
+  initMonthTabs();
+  updateDateDisplay();
+  renderAll();
+  document.getElementById('schedule-form').addEventListener('submit', saveSchedule);
+  
+  // 监听小米15 Ultra屏幕旋转，重新渲染
+  window.addEventListener('orientationchange', renderAll);
+}
+
+// 年月切换逻辑
+function updateDateDisplay() {
+  const monthStr = (currentMonth + 1).toString().padStart(2, '0');
+  document.getElementById('date-display').textContent = `${currentYear}.${monthStr}`;
+}
+
+function initDateSelector() {
+  const prevBtn = document.getElementById('prev-date-btn');
+  const nextBtn = document.getElementById('next-date-btn');
+  
+  // 上一个月
+  prevBtn.onclick = function() {
+    currentMonth--;
+    if (currentMonth < 0) {
+      currentMonth = 11;
+      currentYear--;
+    }
+    updateDateDisplay();
+    renderAll();
+  };
+  
+  // 下一个月
+  nextBtn.onclick = function() {
+    currentMonth++;
+    if (currentMonth > 11) {
+      currentMonth = 0;
+      currentYear++;
+    }
+    updateDateDisplay();
+    renderAll();
+  };
+}
+
+// 原有年份选择器（保留空函数）
+function updateYearDisplay() {}
+function initYearSelector() {}
+
+// 月份标签（保留）
+function initMonthTabs() {
+  const wrap = document.getElementById('month-tabs');
+  wrap.innerHTML = '';
+  const months = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  
+  for(let m = 0; m < 12; m++) {
+    const tab = document.createElement('div');
+    tab.className = `month-tab ${m === currentMonth ? 'active' : ''}`;
+    tab.textContent = months[m];
+    tab.onclick = function() {
+      currentMonth = m;
+      document.querySelectorAll('.month-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      updateDateDisplay();
+      renderAll();
+    };
+    wrap.appendChild(tab);
+  }
+}
+
+// 日历渲染
+function renderCalendar() {
+  const cal = document.getElementById('calendar');
+  cal.innerHTML = '';
+  
+  const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+  const totalDays = new Date(currentYear, currentMonth + 1, 0).getDate();
+  
+  for (let i = 0; i < firstDay; i++) {
+    const emptyDiv = document.createElement('div');
+    emptyDiv.className = 'calendar-day empty';
+    cal.appendChild(emptyDiv);
+  }
+  
+  for (let day = 1; day <= totalDays; day++) {
+    const dateKey = `${currentYear}-${currentMonth + 1}-${day}`;
+    const dayDiv = document.createElement('div');
+    dayDiv.className = 'calendar-day';
+    
+    // 获取农历日期
+    const lunarDate = getLunarDate(currentYear, currentMonth, day);
+    
+    // 拼接阳历+农历
+    dayDiv.innerHTML = `
+      <div class="day-number">${day}</div>
+      <div class="lunar-date">${lunarDate}</div>
+    `;
+    
+    if (schedules[dateKey] && schedules[dateKey].length > 0) {
+      schedules[dateKey].forEach((item, index) => {
+        const tag = document.createElement('div');
+        tag.className = `tag ${typeClass[item.type]}`;
+        const startTime = item.time.split('-')[0];
+        tag.textContent = `${startTime} ${item.client || '未知'}(${item.type})`;
+        tag.onclick = function(e) {
+          e.stopPropagation();
+          openEditModal(dateKey, index);
+        };
+        dayDiv.appendChild(tag);
+      });
+    }
+    
+    dayDiv.onclick = function() {
+      openAddModal(dateKey);
+    };
+    
+    cal.appendChild(dayDiv);
+  }
+}
+
+// 表格渲染
+function renderTable() {
+  const tableBody = document.getElementById('schedule-table-body');
+  tableBody.innerHTML = '';
+  
+  const prefix = `${currentYear}-${currentMonth + 1}-`;
+  const currentMonthSchedules = Object.entries(schedules)
+    .filter(([dateKey]) => dateKey.startsWith(prefix))
+    .sort(([a], [b]) => new Date(a) - new Date(b));
+  
+  if (currentMonthSchedules.length === 0) {
+    tableBody.innerHTML = '<tr><td colspan="7" align="center" style="padding:20px;color:#999;border:none;">暂无档期记录</td></tr>';
+    return;
+  }
+  
+  currentMonthSchedules.forEach(([date, items]) => {
+    items.forEach(item => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${date}</td>
+        <td>${item.time}</td>
+        <td>${item.client || '-'}</td>
+        <td><span class="tag ${typeClass[item.type]}">${item.type}</span></td>
+        <td>${item.location || '-'}</td>
+        <td>${item.status === 'free' ? '空档' : '定档'}</td>
+        <td>${item.note || '-'}</td>
+      `;
+      tableBody.appendChild(tr);
+    });
+  });
+}
+
+// 时间选项生成
+function generateTimeOptions() {
+  const startSelect = document.getElementById('start-time');
+  const endSelect = document.getElementById('end-time');
+  let options = '';
+  
+  for (let hour = 0; hour < 24; hour++) {
+    for (let minute of [0, 30]) {
+      const timeStr = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
+      options += `<option value="${timeStr}">${timeStr}</option>`;
+    }
+  }
+  
+  startSelect.innerHTML = options;
+  endSelect.innerHTML = options;
+  startSelect.value = '09:00';
+  endSelect.value = '10:00';
+}
+
+// 时间冲突检测
+function isTimeConflict(date, newStartTime, newEndTime, editIndex) {
+  if (!schedules[date]) return false;
+  
+  for (let i = 0; i < schedules[date].length; i++) {
+    if (i === editIndex) continue;
+    
+    const [existStart, existEnd] = schedules[date][i].time.split('-');
+    const isConflict = 
+      (newStartTime >= existStart && newStartTime < existEnd) ||
+      (newEndTime > existStart && newEndTime <= existEnd) ||
+      (newStartTime <= existStart && newEndTime >= existEnd);
+    
+    if (isConflict) return true;
+  }
+  
+  return false;
+}
+
+// 新增档期弹窗
+function openAddModal(date) {
+  document.getElementById('schedule-date').value = date;
+  document.getElementById('edit-index').value = '-1';
+  document.getElementById('modal-title').textContent = `${date} 新增档期`;
+  document.getElementById('schedule-form').reset();
+  document.getElementById('start-time').value = '09:00';
+  document.getElementById('end-time').value = '10:00';
+  
+  renderExistingSchedules(date);
+  document.getElementById('schedule-modal').style.display = 'flex';
+}
+
+// 编辑档期弹窗
+function openEditModal(date, index) {
+  const item = schedules[date][index];
+  
+  document.getElementById('schedule-date').value = date;
+  document.getElementById('edit-index').value = index;
+  document.getElementById('modal-title').textContent = `${date} 编辑档期`;
+  
+  document.getElementById('client-name').value = item.client || '';
+  document.getElementById('shoot-type').value = item.type || '婚礼';
+  const [start, end] = item.time.split('-');
+  document.getElementById('start-time').value = start;
+  document.getElementById('end-time').value = end;
+  document.getElementById('shoot-location').value = item.location || '';
+  document.getElementById('schedule-status').value = item.status || 'free';
+  document.getElementById('schedule-note').value = item.note || '';
+  
+  renderExistingSchedules(date);
+  document.getElementById('schedule-modal').style.display = 'flex';
+}
+
+// 渲染已有档期
+function renderExistingSchedules(date) {
+  const container = document.getElementById('existing-schedules');
+  container.innerHTML = '';
+  
+  if (schedules[date] && schedules[date].length > 0) {
+    container.innerHTML = '<h4>已有档期：</h4>';
+    schedules[date].forEach((item, index) => {
+      const scheduleItem = document.createElement('div');
+      scheduleItem.className = 'schedule-item';
+      scheduleItem.innerHTML = `
+        <div class="schedule-info">${item.time} ${item.client || '未知'}(${item.type})</div>
+        <button class="btn-delete" onclick="deleteSchedule('${date}', ${index})">删除</button>
+      `;
+      container.appendChild(scheduleItem);
+    });
+  } else {
+    container.innerHTML = '<h4>暂无档期</h4>';
+  }
+}
+
+// 关闭弹窗
+function closeModal() {
+  document.getElementById('schedule-modal').style.display = 'none';
+}
+
+// 删除档期
+function deleteSchedule(date, index) {
+  if (!confirm('确定要删除这个档期吗？')) return;
+  
+  schedules[date].splice(index, 1);
+  if (schedules[date].length === 0) {
+    delete schedules[date];
+  }
+  
+  saveLocal();
+  renderAll();
+  closeModal();
+}
+
+// 保存档期
+function saveSchedule(e) {
+  e.preventDefault();
+  
+  const date = document.getElementById('schedule-date').value;
+  const editIndex = parseInt(document.getElementById('edit-index').value);
+  const client = document.getElementById('client-name').value.trim();
+  const type = document.getElementById('shoot-type').value;
+  const startTime = document.getElementById('start-time').value;
+  const endTime = document.getElementById('end-time').value;
+  const location = document.getElementById('shoot-location').value.trim();
+  const status = document.getElementById('schedule-status').value;
+  const note = document.getElementById('schedule-note').value.trim();
+  
+  // 验证
+  if (status === 'booked' && !client) {
+    alert('定档状态必须填写客户姓名！');
+    return;
+  }
+  if (startTime >= endTime) {
+    alert('结束时间必须晚于开始时间！');
+    return;
+  }
+  if (isTimeConflict(date, startTime, endTime, editIndex)) {
+    alert('该时间段已有档期，请勿重复添加！');
+    return;
+  }
+  
+  // 构造数据
+  const scheduleItem = {
+    client,
+    type,
+    time: `${startTime}-${endTime}`,
+    location,
+    status,
+    note
+  };
+  
+  if (!schedules[date]) {
+    schedules[date] = [];
+  }
+  
+  if (editIndex === -1) {
+    schedules[date].push(scheduleItem);
+  } else {
+    schedules[date][editIndex] = scheduleItem;
+  }
+  
+  // 排序
+  schedules[date].sort((a, b) => {
+    return a.time.split('-')[0].localeCompare(b.time.split('-')[0]);
+  });
+  
+  // 保存并刷新
+  saveLocal();
+  renderAll();
+  closeModal();
+}
+
+// 保存到本地（兼容HBuilderX 5+App）
+function saveLocal() {
+  if (window.plus) {
+    plus.storage.setItem('schedules', JSON.stringify(schedules));
+  } else {
+    localStorage.setItem('schedules', JSON.stringify(schedules));
+  }
+}
+
+// 渲染所有内容
+function renderAll() {
+  renderCalendar();
+  renderTable();
+}
+
+// 页面加载完成后初始化
+window.addEventListener('load', init);
+</script>
+</body>
+</html>
