@@ -40,7 +40,7 @@ body {
 
 /* ========== 核心修改1：移除底框 + 缩小日历宽度 ========== */
 .container {
-  max-width: 80%; /* 缩小整体宽度（原95%→80%），日历同步缩小 */
+  max-width: 92%; /* 增加整体宽度，放大每列显示空间 */
   margin: 0 auto;
   background: #fff;
   border-radius: 16px; /* 小米设计风格：圆角更大 */
@@ -145,7 +145,7 @@ body {
   max-height: 110px; /* 限制最大高度，防止溢出 */
   cursor: pointer;
   position: relative;
-  border: 1px solid #eee;
+  border: none; /* 去掉具体日期分隔框 */
   overflow: hidden; /* 关键：隐藏溢出内容 */
   touch-action: manipulation; /* 禁止浏览器默认手势，保证点击生效 */
 }
