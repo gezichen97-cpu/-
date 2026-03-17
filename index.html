@@ -40,7 +40,7 @@ body {
 
 /* ========== 核心修改1：移除底框 + 缩小日历宽度 ========== */
 .container {
-  max-width: 80%; /* 缩小整体宽度（原95%→80%），日历同步缩小 */
+  max-width: 92%; /* 增加整体宽度，放大每列显示空间 */
   margin: 0 auto;
   background: #fff;
   border-radius: 16px; /* 小米设计风格：圆角更大 */
@@ -129,7 +129,7 @@ body {
 .calendar {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 6px;
+  gap: 0; /* 去除格子间距，弱化格子感 */
   margin-bottom: 24px;
   min-height: calc(var(--screen-height) * 0.45); /* 按屏幕高度比例适配 */
   max-width: 100%; /* 跟随container宽度 */
@@ -138,14 +138,14 @@ body {
   border: none !important; /* 移除日历底框/边框 */
 }
 .calendar-day {
-  background: #f8f9fa;
-  border-radius: 10px;
+  background: transparent; /* 去除日历格子底色 */
+  border-radius: 0; /* 去除格子圆角 */
   padding: 8px 6px; /* 减少内边距，避免空间不足 */
   min-height: 90px; /* 适配手机高度，不设过高 */
   max-height: 110px; /* 限制最大高度，防止溢出 */
   cursor: pointer;
   position: relative;
-  border: 1px solid #eee;
+  border: none; /* 去掉具体日期分隔框 */
   overflow: hidden; /* 关键：隐藏溢出内容 */
   touch-action: manipulation; /* 禁止浏览器默认手势，保证点击生效 */
 }
